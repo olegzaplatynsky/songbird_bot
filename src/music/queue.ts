@@ -3,6 +3,9 @@ import { AudioPlayer, VoiceConnection } from '@discordjs/voice';
 export type Track = {
   title: string;
   url: string;
+  channelName?: string;
+  durationSeconds?: number;
+  requester?: string;
 };
 
 export type GuildQueue = {
@@ -20,6 +23,22 @@ export type GuildQueue = {
   lastTrack?: Track;
   idleTimer?: NodeJS.Timeout;
   aloneTimer?: NodeJS.Timeout;
+  // Text channel to send filter/skip notifications to.
+  textChannel?: { send: (content: string | { content: string; allowedMentions?: any }) => Promise<unknown> };
+  recentUrls?: Set<string>;
+  loopQueue: boolean;
+  history: Track[];
+  playStartTime?: number;
 };
 
 export const queues = new Map<string, GuildQueue>();
+
+export function destroyQueue(guildId: string): void {
+  const queue = queues.get(guildId);
+  if (!queue) return;
+  if (queue.idleTimer) clearTimeout(queue.idleTimer);
+  if (queue.aloneTimer) clearTimeout(queue.aloneTimer);
+  try { queue.player.stop(true); } catch {}
+  try { queue.connection.destroy(); } catch {}
+  queues.delete(guildId);
+}

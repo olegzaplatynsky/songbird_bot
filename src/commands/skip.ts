@@ -1,15 +1,18 @@
+import { AudioPlayerStatus } from '@discordjs/voice';
 import { queues } from '../music/queue.js';
 import { getDisplayName } from '../config/nicknames.js';
 
 export function skipCommand(interaction: any) {
   const queue = queues.get(interaction.guildId);
-  if (!queue || queue.tracks.length === 0) return interaction.reply('Nothing to skip');
+  if (!queue || queue.tracks.length === 0) {
+    return interaction.reply({ content: 'Nothing to skip', allowedMentions: { parse: [] } });
+  }
 
-  // Remove the current track and mark it handled so the Idle event
-  // that fires from stop() doesn't shift again.
   queue.tracks.shift();
-  queue.skipHandled = true;
-  queue.player.stop();
+  if (queue.player.state.status !== AudioPlayerStatus.Idle) {
+    queue.skipHandled = true;
+    queue.player.stop();
+  }
 
-  interaction.reply(`**${getDisplayName(interaction)}** skipped the track`);
+  interaction.reply({ content: `**${getDisplayName(interaction)}** skipped the track`, allowedMentions: { parse: [] } });
 }
